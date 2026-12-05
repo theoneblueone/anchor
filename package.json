@@ -1,0 +1,19 @@
+{
+  "name": "anchor",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Anchor: build and host your own quiz-show game in the browser.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build:player": "vite build -c vite.player.config.js",
+    "dev": "npm run build:player && vite",
+    "build": "npm run build:player && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

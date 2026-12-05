@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Anchor</title>
+  <meta name="description" content="Anchor: build your own quiz-show game, then host it from your browser. Free, no account, works offline." />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0b2566" />
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="site">
+    <a class="brand" href="#/" aria-label="Anchor home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b2566"/><g fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="13" r="5.5"/><path d="M32 18.5V54M21 27h22M12 38c2 9.5 10 16 20 16s18-6.5 20-16M12 38l-3.5 5M12 38l6 1.5M52 38l3.5 5M52 38l-6 1.5"/></g></svg>
+      <span>Anchor</span>
+    </a>
+    <nav><a href="#/">My games</a><a href="#/about">About &amp; music rights</a></nav>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/app/main.js"></script>
+</body>
+</html>
