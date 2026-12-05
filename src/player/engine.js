@@ -30,7 +30,7 @@ export function initialState(game, teamCount) {
     },
     used: {},     // questionId -> true
     marks: {},    // questionId -> { teamId: { kind: 'correct'|'second'|'wrong', delta } }
-    dd: {},       // questionId -> { teamId, wager }  (Daily Doubles)
+    dd: {},       // questionId -> { teamId, wager }  (Double Down tiles)
     current: null, // { qid, phase: 'dd' | 'question' | 'answer' }
     timer: null,   // { total, startedAt, elapsed }  (ms timestamps; null = no timer)
     final: { phase: 'off', wagers: {}, marks: {} }, // phase: off | wagers | question | answer | done
@@ -135,7 +135,7 @@ export function reduce(game, state, action) {
       if (!s.teams.some((t) => t.id === teamId) || !['correct', 'second', 'wrong'].includes(kind)) return state;
       const qid = cur.q.id;
       const dd = s.dd[qid];
-      if (dd && (dd.teamId !== teamId || kind === 'second')) return state; // only the wagering team answers a Daily Double
+      if (dd && (dd.teamId !== teamId || kind === 'second')) return state; // only the wagering team answers a Double Down
       if (kind === 'second' && !s.opts.secondChance.enabled) return state;
       const m = (s.marks[qid] = s.marks[qid] || {});
       if (m[teamId] && m[teamId].kind === kind) delete m[teamId];

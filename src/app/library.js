@@ -1,4 +1,4 @@
-import { h, clear, toast, pickFile, relTime, menuButton } from './ui.js';
+import { h, clear, toast, pickFile, relTime, menuButton, icon } from './ui.js';
 import { listGames, saveGame, deleteGame, importGame, getGame, storageEstimate, requestPersistence, gameWithMedia } from './storage.js';
 import { newGame, gameStats, normalizeGame } from '../shared/model.js';
 import { gameFromCSV } from '../shared/csv.js';
@@ -37,6 +37,21 @@ function thumb(game) {
   return el;
 }
 
+const feature = (ic, title, text) => h('div', { class: 'feature' }, h('div', { class: 'f-icon' }, icon(ic, { size: 20 })), h('h3', null, title), h('p', null, text));
+
+/** A small decorative board for the welcome screen. */
+function splashBoard() {
+  const cats = ['Space', 'Movies', 'Food', 'History'];
+  const el = h('div', { class: 'sb' });
+  cats.forEach((c) => el.append(h('div', { class: 'sb-cat' }, c)));
+  for (let r = 1; r <= 4; r++) for (let c = 0; c < 4; c++) {
+    const used = (r === 1 && c === 1) || (r === 2 && c === 3);
+    el.append(h('div', { class: 'sb-tile' + (used ? ' used' : '') + (r === 3 && c === 2 ? ' dd' : '') }, used ? '' : String(r * 100)));
+  }
+  el.append(h('div', { class: 'sb-teams' }, ['Owls', 'Comets', 'Pickles'].map((n, i) => h('div', null, h('span', null, n), h('b', null, String([600, 400, 300][i]))))));
+  return el;
+}
+
 export async function renderLibrary(app) {
   document.title = 'Anchor: host your own quiz show';
   let games;
@@ -59,23 +74,37 @@ export async function renderLibrary(app) {
     } catch (e) { alert(e.message); }
   };
 
-  wrap.append(h('div', { class: 'hero' },
-    h('div', null, h('h1', null, games.length ? 'My games' : 'Host your own quiz show'),
-      h('p', null, 'Build a board of categories and questions, then run it on any screen. Free, no account, and it works offline.')),
-    h('div', { class: 'inline' },
-      h('button', { class: 'btn', onclick: doImport, title: 'Anchor save files (.json), spreadsheets (.csv) or downloaded games (.html)' }, 'Import'),
-      h('button', { class: 'btn primary', onclick: () => create(newGame()) }, '+ New game'))));
+  const actions = h('div', { class: 'inline' },
+    h('button', { class: 'btn', onclick: doImport, title: 'Anchor save files (.json), spreadsheets (.csv) or downloaded games (.html)' }, icon('upload', { size: 17 }), 'Import'),
+    h('button', { class: 'btn primary', onclick: () => create(newGame()) }, icon('plus', { size: 17 }), 'New game'));
+  if (games.length) {
+    wrap.append(h('div', { class: 'hero' },
+      h('div', null, h('h1', null, 'My games'),
+        h('p', null, `${games.length} game${games.length === 1 ? '' : 's'} saved in this browser.`)),
+      actions));
+  } else {
+    wrap.append(h('section', { class: 'splash' },
+      h('div', { class: 'splash-copy' },
+        h('div', { class: 'eyebrow' }, 'Free · No account · Works offline'),
+        h('h1', null, 'Host your own ', h('span', { class: 'hl' }, 'quiz show')),
+        h('p', null, 'Build a board of categories and questions, then run it on any TV or projector. You hold the answers in a private presenter window.'),
+        h('div', { class: 'inline' },
+          h('button', { class: 'btn primary lg', onclick: () => create(newGame()) }, icon('plus', { size: 18 }), 'New game'),
+          h('button', { class: 'btn lg', onclick: () => create(sampleGame()) }, icon('play', { size: 18 }), 'Try the sample game'))),
+      h('div', { class: 'splash-art', 'aria-hidden': 'true' }, splashBoard())));
+    wrap.append(h('div', { class: 'features' },
+      feature('grid', 'Build in minutes', 'Type questions on the board, or import a spreadsheet you already have.'),
+      feature('presenter', 'Presenter view', 'Answers stay on your screen. The big screen only shows what the room should see.'),
+      feature('zap', 'Double Down & 2nd chance', 'Wagers, half-point steals and a final round, all scored for you.'),
+      feature('offline', 'Plays offline', 'Download any game as one file that runs in a browser with no internet.')));
+  }
 
   if (!games.length) {
     wrap.append(h('div', { class: 'empty' },
-      h('h2', null, 'No games yet'),
-      h('p', { class: 'muted' }, 'Start from scratch, import a spreadsheet, or try a ready-made game to see how it works.'),
-      h('div', { class: 'inline', style: { justifyContent: 'center', marginTop: '1rem' } },
-        h('button', { class: 'btn', onclick: () => create(sampleGame()) }, 'Try the sample game'),
-        h('button', { class: 'btn', onclick: doImport }, 'Import a CSV'),
-        h('button', { class: 'btn primary', onclick: () => create(newGame()) }, '+ New game')),
-      h('p', { class: 'muted small', style: { marginTop: '1.2rem' } },
-        'Spreadsheet format: a header row with Category, Points, Question, Answer (and optionally Daily Double).')));
+      h('div', { class: 'empty-icon' }, icon('csv', { size: 26 })),
+      h('div', null, h('h2', null, 'Already have questions in a spreadsheet?'),
+        h('p', { class: 'muted small' }, 'Use a header row with Category, Points, Question, Answer (and optionally Double Down).')),
+      h('button', { class: 'btn', onclick: doImport }, icon('upload', { size: 17 }), 'Import a file')));
   } else {
     const grid = h('div', { class: 'grid' });
     for (const g of games) {
@@ -87,13 +116,13 @@ export async function renderLibrary(app) {
           h('div', { class: 'meta' }, `${st.categories} categories · ${st.questions} questions`, st.filled < st.questions ? ` · ${st.questions - st.filled} unfinished` : '', ' · edited ', relTime(g.updatedAt))),
         h('div', { class: 'acts' },
           h('a', { class: 'btn', href: '#/edit/' + g.id }, 'Edit'),
-          h('button', { class: 'btn primary', onclick: async () => { const w = window.open('', '_blank'); await playInNewTab(await getGame(g.id), w); } }, '▶ Play'),
-          menuButton('More ▾', [
-            { label: 'Download offline game', hint: 'One .html file that plays anywhere, no internet', onClick: () => downloadOffline(g) },
-            { label: 'Save a backup file', hint: '.json you can import later or on another computer', onClick: () => downloadSaveFile(g) },
-            { label: 'Duplicate', onClick: async () => { const full = await gameWithMedia(g); full.title += ' (copy)'; await importGame(full); renderLibrary(clear(app)); } },
-            { label: 'Delete…', onClick: async () => { if (confirm(`Delete "${g.title}"? This can't be undone.`)) { await deleteGame(g.id); toast('Deleted'); renderLibrary(clear(app)); } } },
-          ], 'btn ghost'))));
+          h('button', { class: 'btn primary', onclick: async () => { const w = window.open('', '_blank'); await playInNewTab(await getGame(g.id), w); } }, icon('play', { size: 16 }), 'Play'),
+          menuButton(icon('more', { size: 20 }), [
+            { icon: 'offline', label: 'Download offline game', hint: 'One .html file that plays anywhere, no internet', onClick: () => downloadOffline(g) },
+            { icon: 'save', label: 'Save a backup file', hint: '.json you can import later or on another computer', onClick: () => downloadSaveFile(g) },
+            { icon: 'copy', label: 'Duplicate', onClick: async () => { const full = await gameWithMedia(g); full.title += ' (copy)'; await importGame(full); renderLibrary(clear(app)); } },
+            { icon: 'trash', danger: true, label: 'Delete…', onClick: async () => { if (confirm(`Delete "${g.title}"? This can't be undone.`)) { await deleteGame(g.id); toast('Deleted'); renderLibrary(clear(app)); } } },
+          ], 'btn ghost icon', 'More actions'))));
     }
     wrap.append(grid);
   }
@@ -101,7 +130,7 @@ export async function renderLibrary(app) {
   // Honest storage notice + one-click backup.
   const est = await storageEstimate();
   const used = est && est.usage ? ` (${(est.usage / 1048576).toFixed(1)} MB used)` : '';
-  wrap.append(h('div', { class: 'notice' },
+  wrap.append(h('div', { class: 'notice' }, icon('info', { size: 20 }),
     h('div', null,
       h('p', null, h('b', null, 'Your games are saved in this browser only'), used, '. Clearing your browsing data, or switching computers or browsers, leaves them behind, so save a backup now and then.'),
       games.length ? h('p', { style: { marginTop: '.6rem' } }, h('button', {
@@ -110,7 +139,7 @@ export async function renderLibrary(app) {
           for (const g of games) all.push(await gameWithMedia(g));
           download(`anchor-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ anchor: 1, games: all }), 'application/json');
         },
-      }, 'Back up all games')) : null)));
+      }, icon('download', { size: 16 }), 'Back up all games')) : null)));
   requestPersistence();
 
   wrap.append(h('p', { class: 'site-foot' }, 'Anchor is free to use. It is not affiliated with or endorsed by Jeopardy! or Sony Pictures Television. ',

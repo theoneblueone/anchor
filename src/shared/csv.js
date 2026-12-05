@@ -27,7 +27,7 @@ const cell = (v) => {
 };
 
 export function toCSV(game) {
-  const out = [['Category', 'Points', 'Question', 'Answer', 'Daily Double']];
+  const out = [['Category', 'Points', 'Question', 'Answer', 'Double Down']];
   for (const c of game.categories) for (const q of c.questions)
     out.push([c.title, q.points, q.question, q.answer, q.dailyDouble ? 'yes' : '']);
   if (game.final.enabled || game.final.question)
@@ -37,7 +37,7 @@ export function toCSV(game) {
 
 /**
  * Build a game from a CSV. Needs columns named Category, Question and Answer
- * (Points and Daily Double are optional). A category starting with "FINAL:" becomes the final round.
+ * (Points and Double Down are optional). A category starting with "FINAL:" becomes the final round.
  */
 export function gameFromCSV(text, title = 'Imported game') {
   const rows = parseCSV(text);
@@ -48,7 +48,7 @@ export function gameFromCSV(text, title = 'Imported game') {
   const pi = col('points', 'point', 'value', 'score');
   const qi = col('question', 'clue', 'prompt');
   const ai = col('answer', 'response', 'solution');
-  const di = col('daily double', 'dailydouble', 'dd');
+  const di = col('double down', 'doubledown', 'daily double', 'dailydouble', 'dd');
   if (ci < 0 || qi < 0 || ai < 0)
     throw new Error('The first row must have column headings including Category, Question and Answer.');
   const g = newGame(title);

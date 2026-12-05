@@ -1,6 +1,6 @@
 # Anchor
 
-**Host your own quiz show.** Build a board of categories and questions in your browser, then run it on a TV or projector, with teams, a timer, Daily Doubles, a final round, 2nd-chance scoring and music.
+**Host your own quiz show.** Build a board of categories and questions in your browser, then run it on a TV or projector, with teams, a timer, Double Down tiles, a final round, 2nd-chance scoring and music.
 
 Free, no account, no server. Games are saved in the browser and can be downloaded as a single offline `.html` file.
 
@@ -8,10 +8,10 @@ Free, no account, no server. Games are saved in the browser and can be downloade
 
 ## Features
 
-- **Editor:** any number of categories and questions, custom points, Daily Doubles (by hand or at random), optional final round, images on questions and answers.
-- **Import and export:** CSV spreadsheets (`Category, Points, Question, Answer, Daily Double`), backup files, share links (the game is compressed into the link itself), and printable answer keys.
-- **Hosting:** a board for the big screen plus a private **presenter view** for the host, with the answers, Daily Double locations and all controls. The two windows sync without a server.
-- **Scoring:** correct, wrong (optional deduction), 2nd chance (adjustable fraction), Daily Double wagers, final-round wagers, manual score adjustments, and undo by clicking again.
+- **Editor:** any number of categories and questions, custom points, Double Down tiles (by hand or at random), optional final round, images on questions and answers.
+- **Import and export:** CSV spreadsheets (`Category, Points, Question, Answer, Double Down`), backup files, share links (the game is compressed into the link itself), and printable answer keys.
+- **Hosting:** a board for the big screen plus a private **presenter view** for the host, with the answers, Double Down locations and all controls. The two windows sync without a server.
+- **Scoring:** correct, wrong (optional deduction), 2nd chance (adjustable fraction), Double Down wagers, final-round wagers, manual score adjustments, and undo by clicking again.
 - **Look:** six themes, custom colours, offline-safe fonts.
 - **Sound:** original built-in music and effects synthesised in the browser (no third-party recordings), or the host's own uploads.
 - **Anchor Plus (planned):** optional paid *cosmetics only* (premium board styles and team icon packs). Every game feature stays free.

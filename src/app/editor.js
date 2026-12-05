@@ -5,6 +5,7 @@ import {
 } from '../shared/model.js';
 import { ICON_PACKS, packIcons, plusItemsUsed } from '../shared/cosmetics.js';
 import { iconEl } from '../player/icons.js';
+import { icon } from '../shared/icons.js';
 import { currentPlan, canUse, activateLicense, PLUS_PERKS } from './entitlements.js';
 import { builtinList, createAudio } from '../player/audio.js';
 import { encodeShare } from '../shared/share.js';
@@ -12,7 +13,7 @@ import { playInNewTab, downloadOffline, downloadSaveFile, downloadCSV, printAnsw
 
 const MAX_IMAGE_MB = 8;
 const MAX_AUDIO_MB = 20;
-const TABS = [['board', 'Board'], ['final', 'Final round'], ['rules', 'Rules'], ['look', 'Look'], ['music', 'Music & sound']];
+const TABS = [['board', 'Board', 'grid'], ['final', 'Final round', 'flag'], ['rules', 'Rules', 'settings'], ['look', 'Look', 'palette'], ['music', 'Music & sound', 'music']];
 
 export async function renderEditor(app, id) {
   const game = await getGame(id);
@@ -72,16 +73,16 @@ export async function renderEditor(app, id) {
     oninput: (e) => { game.title = e.target.value || 'Untitled game'; document.title = game.title + ' · Anchor'; changed(); },
   });
   wrap.append(h('div', { class: 'ed-top' },
-    h('a', { class: 'btn ghost', href: '#/', 'aria-label': 'Back to my games' }, '←'),
+    h('a', { class: 'btn ghost icon', href: '#/', 'aria-label': 'Back to my games', title: 'My games' }, icon('back', { size: 20 })),
     titleInput, status,
-    menuButton('Share & download ▾', [
-      { label: 'Download offline game', hint: 'One .html file. Plays anywhere with no internet', onClick: async () => { await flush(); downloadOffline(game); } },
-      { label: 'Print answer key', hint: 'For the host, or save it as a PDF', onClick: () => printAnswerKey(game) },
-      { label: 'Copy share link', hint: 'Anyone with the link can add a copy of this game', onClick: share },
-      { label: 'Save a backup file', hint: '.json with images and audio included', onClick: async () => { await flush(); downloadSaveFile(game); } },
-      { label: 'Export spreadsheet (.csv)', hint: 'Edit questions in Excel or Google Sheets', onClick: () => downloadCSV(game) },
+    menuButton([icon('share', { size: 17 }), h('span', { class: 'hide-sm' }, 'Share & download'), icon('down', { size: 16 })], [
+      { icon: 'offline', label: 'Download offline game', hint: 'One .html file. Plays anywhere with no internet', onClick: async () => { await flush(); downloadOffline(game); } },
+      { icon: 'print', label: 'Print answer key', hint: 'For the host, or save it as a PDF', onClick: () => printAnswerKey(game) },
+      { icon: 'copy', label: 'Copy share link', hint: 'Anyone with the link can add a copy of this game', onClick: share },
+      { icon: 'save', label: 'Save a backup file', hint: '.json with images and audio included', onClick: async () => { await flush(); downloadSaveFile(game); } },
+      { icon: 'csv', label: 'Export spreadsheet (.csv)', hint: 'Edit questions in Excel or Google Sheets', onClick: () => downloadCSV(game) },
     ]),
-    h('button', { class: 'btn primary', onclick: play }, '▶ Play')));
+    h('button', { class: 'btn primary', onclick: play }, icon('play', { size: 17 }), 'Play')));
 
   // ---------- tabs ----------
   const tabBar = h('div', { class: 'tabs', role: 'tablist' });
@@ -95,7 +96,7 @@ export async function renderEditor(app, id) {
     clear(panel);
     renders[tab]();
   };
-  for (const [k, label] of TABS) tabBar.append(h('button', { role: 'tab', dataset: { k }, onclick: () => showTab(k) }, label));
+  for (const [k, label, ic] of TABS) tabBar.append(h('button', { role: 'tab', dataset: { k }, onclick: () => showTab(k) }, icon(ic, { size: 17 }), label));
   wrap.append(tabBar, panel);
 
   // ===== Board =====
@@ -103,13 +104,13 @@ export async function renderEditor(app, id) {
     const st = gameStats(game);
     let start = 100, step = 100, ddCount = Math.max(1, st.dailyDoubles || 2);
     panel.append(h('div', { class: 'toolbar' },
-      h('span', { class: 'muted' }, `${st.categories} categories · ${st.questions} questions · ${st.filled} complete · ${st.dailyDoubles} Daily Double${st.dailyDoubles === 1 ? '' : 's'}`),
+      h('span', { class: 'muted' }, `${st.categories} categories · ${st.questions} questions · ${st.filled} complete · ${st.dailyDoubles} Double Down${st.dailyDoubles === 1 ? '' : 's'}`),
       h('span', { class: 'inline' }, 'Points: start',
         h('input', { type: 'number', value: start, min: 0, step: 50, 'aria-label': 'Starting points', oninput: (e) => { start = +e.target.value; } }), 'step',
         h('input', { type: 'number', value: step, min: 0, step: 50, 'aria-label': 'Points step', oninput: (e) => { step = +e.target.value; } }),
         h('button', { class: 'btn', onclick: () => { for (const c of game.categories) c.questions.forEach((q, i) => { q.points = Math.max(0, start + step * i); }); changed(); showTab('board'); } }, 'Apply to every row')),
-      h('span', { class: 'inline' }, 'Daily Doubles:',
-        h('input', { type: 'number', value: ddCount, min: 0, max: 10, 'aria-label': 'Number of Daily Doubles', oninput: (e) => { ddCount = +e.target.value; } }),
+      h('span', { class: 'inline' }, 'Double Downs:',
+        h('input', { type: 'number', value: ddCount, min: 0, max: 10, 'aria-label': 'Number of Double Down tiles', oninput: (e) => { ddCount = +e.target.value; } }),
         h('button', { class: 'btn', onclick: () => { randomDD(ddCount); changed(); showTab('board'); } }, 'Place at random'),
         h('button', { class: 'btn ghost', onclick: () => { for (const c of game.categories) for (const q of c.questions) q.dailyDouble = false; changed(); showTab('board'); } }, 'Clear'))));
 
@@ -121,7 +122,7 @@ export async function renderEditor(app, id) {
         oninput: (e) => { c.title = e.target.value; changed(); },
       }));
       col.append(h('div', { class: 'ctools' },
-        h('button', { class: 'btn ghost icon', 'aria-label': 'Move category left', disabled: ci === 0, onclick: () => { move(game.categories, ci, -1); changed(); showTab('board'); } }, '◀'),
+        h('button', { class: 'btn ghost icon', 'aria-label': 'Move category left', disabled: ci === 0, onclick: () => { move(game.categories, ci, -1); changed(); showTab('board'); } }, icon('left', { size: 18 })),
         h('button', {
           class: 'btn ghost icon danger', 'aria-label': `Delete category ${c.title}`,
           onclick: () => {
@@ -129,8 +130,8 @@ export async function renderEditor(app, id) {
             if (game.categories.length <= 1) return toast('A game needs at least one category');
             if (!has || confirm(`Delete the category "${c.title}" and its questions?`)) { game.categories.splice(ci, 1); changed(); showTab('board'); }
           },
-        }, '✕'),
-        h('button', { class: 'btn ghost icon', 'aria-label': 'Move category right', disabled: ci === game.categories.length - 1, onclick: () => { move(game.categories, ci, 1); changed(); showTab('board'); } }, '▶')));
+        }, icon('trash', { size: 16 })),
+        h('button', { class: 'btn ghost icon', 'aria-label': 'Move category right', disabled: ci === game.categories.length - 1, onclick: () => { move(game.categories, ci, 1); changed(); showTab('board'); } }, icon('right', { size: 18 }))));
       c.questions.forEach((q, qi) => {
         const empty = !q.question && !q.answer;
         const incomplete = !empty && (!q.question.trim() || !q.answer.trim());
@@ -140,19 +141,19 @@ export async function renderEditor(app, id) {
           onclick: () => editTile(ci, qi),
         },
         h('b', null, formatPoints(q.points, game.settings),
-          h('span', null, q.dailyDouble ? h('span', { class: 'tag' }, 'DD') : null, q.questionImage || q.answerImage ? h('span', { class: 'tag', style: { background: 'var(--surface)', color: 'var(--muted)' } }, 'IMG') : null)),
+          h('span', null, q.dailyDouble ? h('span', { class: 'tag', title: 'Double Down' }, icon('zap', { size: 11, stroke: 2.5 }), 'DD') : null, q.questionImage || q.answerImage ? h('span', { class: 'tag img', title: 'Has an image' }, icon('image', { size: 12 })) : null)),
         h('span', { class: 'q' }, empty ? 'Empty: click to write' : q.question || '(no question yet)')));
       });
       col.append(h('button', {
         class: 'btn ghost', disabled: c.questions.length >= 10,
         onclick: () => { const last = c.questions[c.questions.length - 1]; c.questions.push(newQuestion((last ? last.points : 0) + 100)); changed(); showTab('board'); },
-      }, '+ Question'));
+      }, icon('plus', { size: 16 }), 'Question'));
       board.append(col);
     });
     if (game.categories.length < 12) board.append(h('button', {
       class: 'add-col',
       onclick: () => { const rows = Math.max(1, ...game.categories.map((c) => c.questions.length)); game.categories.push(newCategory('', rows)); changed(); showTab('board'); board.scrollLeft = 1e6; },
-    }, '+ Add category'));
+    }, icon('plus', { size: 22 }), h('span', null, 'Add category')));
     panel.append(board,
       h('p', { class: 'muted small' }, 'Tip: you can also write your questions in a spreadsheet and import the CSV from My games. Dashed tiles are missing a question or an answer.'));
   }
@@ -201,7 +202,7 @@ export async function renderEditor(app, id) {
           h('input', { type: 'number', min: 0, step: 50, value: q.points, oninput: (e) => { q.points = Math.max(0, Math.round(+e.target.value || 0)); changed(); } })),
         h('label', { class: 'check', style: { marginTop: '1.6rem' } },
           h('input', { type: 'checkbox', checked: q.dailyDouble, onchange: (e) => { q.dailyDouble = e.target.checked; changed(); } }),
-          'Daily Double (the team wagers before seeing the question)')),
+          'Double Down (the team wagers before seeing the question)')),
       h('div', { class: 'two' }, imgField('Image with the question', 'questionImage'), imgField('Image with the answer', 'answerImage')));
     const nav = (d) => {
       const flat = game.categories.flatMap((cc, a) => cc.questions.map((_, b) => [a, b]));
@@ -216,8 +217,8 @@ export async function renderEditor(app, id) {
         onclick: () => { if (c.questions.length <= 1) return toast('A category needs at least one question'); if (confirm('Delete this question?')) { c.questions.splice(qi, 1); changed(); m.close(); } },
       }, 'Delete question'),
       h('span', { class: 'inline' },
-        h('button', { class: 'btn', onclick: () => nav(-1) }, '← Previous'),
-        h('button', { class: 'btn', onclick: () => nav(1) }, 'Next →'),
+        h('button', { class: 'btn', onclick: () => nav(-1) }, icon('left', { size: 16 }), 'Previous'),
+        h('button', { class: 'btn', onclick: () => nav(1) }, 'Next', icon('right', { size: 16 })),
         h('button', { class: 'btn primary', onclick: () => m.close() }, 'Done')));
     qa.focus();
   }
@@ -276,13 +277,13 @@ export async function renderEditor(app, id) {
     const { plan } = await currentPlan();
     if (tab !== 'look') return;
     const t = game.theme;
-    const lock = (tier) => (tier === 'plus' ? h('span', { class: 'plus-tag' }, plan === 'plus' ? 'PLUS' : '🔒 PLUS') : null);
+    const lock = (tier) => (tier === 'plus' ? h('span', { class: 'plus-tag' }, plan === 'plus' ? icon('sparkles', { size: 10, stroke: 2.5 }) : icon('lock', { size: 10, stroke: 2.5 }), 'PLUS') : null);
 
     const preview = h('div', { class: 'preview' });
     const drawPreview = () => {
       clear(preview);
       preview.dataset.style = t.style;
-      preview.style.background = t.bg; preview.style.color = t.text; preview.style.fontFamily = FONTS[t.font].stack;
+      preview.style.background = t.bg; preview.style.color = t.text; preview.style.fontFamily = FONTS[t.font].stack; preview.style.setProperty('--pv-display', FONTS[t.font].display);
       preview.style.setProperty('--pv-tile', t.tile); preview.style.setProperty('--pv-accent', t.accent);
       preview.style.setProperty('--pv-points', t.points); preview.style.setProperty('--pv-bg', t.bg);
       const icons = packIcons(t.iconPack).slice(0, 3);
@@ -329,9 +330,9 @@ export async function renderEditor(app, id) {
         h('label', { class: 'field', style: { marginTop: '1.2rem' } }, h('span', null, 'Font'),
           h('select', { onchange: (e) => { t.font = e.target.value; drawPreview(); changed(); } },
             Object.entries(FONTS).map(([k, f]) => h('option', { value: k, selected: t.font === k }, f.name))),
-          h('small', null, 'Fonts that come with every computer, so offline games look the same everywhere.'))),
+          h('small', null, 'Broadcast is built into every game file. The others use fonts that come with your computer.'))),
       h('div', { class: 'sticky' }, h('h3', { style: { marginBottom: '.8rem' } }, 'Preview'), preview,
-        plan !== 'plus' ? h('button', { class: 'btn gold', style: { marginTop: '1rem' }, onclick: () => showUpgrade() }, '✦ See Anchor Plus') : null)));
+        plan !== 'plus' ? h('button', { class: 'btn gold', style: { marginTop: '1rem' }, onclick: () => showUpgrade() }, icon('sparkles', { size: 16 }), 'See Anchor Plus') : null)));
   }
 
   function showUpgrade(item) {
@@ -367,7 +368,7 @@ export async function renderEditor(app, id) {
         h('a', { href: '#/about' }, 'More about music rights')))));
     panel.append(h('div', { class: 'inline', style: { marginBottom: '1rem' } }, h('b', null, 'Volume'),
       h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: a.volume, 'aria-label': 'Volume', style: { width: '220px' }, oninput: (e) => { a.volume = +e.target.value; if (previewAudio) previewAudio.setVolume(a.volume); changed(); } }),
-      h('button', { class: 'btn', onclick: stopPreview }, '■ Stop'),
+      h('button', { class: 'btn', onclick: stopPreview }, icon('stop', { size: 14 }), 'Stop'),
       h('button', { class: 'btn ghost', onclick: () => { a.tracks = { ...DEFAULT_AUDIO }; changed(); showTab('music'); } }, 'Reset to defaults')));
     const list = h('div', { class: 'tracks' });
     for (const ev of AUDIO_EVENTS) {
@@ -400,7 +401,7 @@ export async function renderEditor(app, id) {
         h('div', { class: 'lbl' }, h('b', null, ev.label), h('small', null, ev.hint)),
         h('div', { class: 'src' }, sel, fileLabel),
         h('div', { class: 'inline' },
-          h('button', { class: 'btn', 'aria-label': `Play ${ev.label}`, disabled: tr.type === 'none', onclick: () => previewEvent(ev.key) }, '▶'),
+          h('button', { class: 'btn', 'aria-label': `Play ${ev.label}`, disabled: tr.type === 'none', onclick: () => previewEvent(ev.key) }, icon('play', { size: 16 })),
           h('button', { class: 'btn', onclick: upload }, 'Upload'))));
     }
     panel.append(list);

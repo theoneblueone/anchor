@@ -11,7 +11,7 @@ export const uid = (p = '') =>
 export const AUDIO_EVENTS = [
   { key: 'intro', label: 'Game start', hint: 'Plays when the board first appears' },
   { key: 'think', label: 'Thinking music', hint: 'Loops while the question timer runs', loop: true },
-  { key: 'dailyDouble', label: 'Daily Double', hint: 'Plays when a Daily Double is found' },
+  { key: 'dailyDouble', label: 'Double Down', hint: 'Plays when a Double Down tile is found' },
   { key: 'correct', label: 'Correct answer', hint: 'Plays when a team is marked right' },
   { key: 'wrong', label: 'Wrong answer', hint: 'Plays when a team is marked wrong' },
   { key: 'timeUp', label: "Time's up", hint: 'Plays when the timer runs out' },
@@ -43,12 +43,16 @@ export const THEMES = {
   glass: { name: 'Frosted Glass', tier: 'plus', style: 'glass', bg: '#101935', tile: '#5b8def', points: '#ffffff', text: '#ffffff', accent: '#7dd3fc' },
 };
 
+// display = points, categories and headings; stack = question text and UI.
+// "Broadcast" fonts are bundled into the player (they work offline); the rest are system fonts.
+const SANS = '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 export const FONTS = {
-  modern: { name: 'Modern', stack: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' },
-  showtime: { name: 'Showtime', stack: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Bold", sans-serif' },
-  rounded: { name: 'Rounded', stack: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, sans-serif' },
-  classic: { name: 'Classic serif', stack: 'Georgia, "Times New Roman", Times, serif' },
-  typewriter: { name: 'Typewriter', stack: '"Courier New", Courier, ui-monospace, monospace' },
+  broadcast: { name: 'Broadcast', stack: SANS, display: '"Bebas Neue", Impact, "Arial Narrow Bold", sans-serif' },
+  modern: { name: 'Modern', stack: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif', display: 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif' },
+  showtime: { name: 'Showtime', stack: SANS, display: 'Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Bold", sans-serif' },
+  rounded: { name: 'Rounded', stack: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Varela Round", system-ui, sans-serif', display: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif' },
+  classic: { name: 'Classic serif', stack: 'Georgia, "Times New Roman", Times, serif', display: 'Georgia, "Times New Roman", Times, serif' },
+  typewriter: { name: 'Typewriter', stack: '"Courier New", Courier, ui-monospace, monospace', display: '"Courier New", Courier, ui-monospace, monospace' },
 };
 
 export function themeFromPreset(key, keep = {}) {
@@ -56,7 +60,7 @@ export function themeFromPreset(key, keep = {}) {
   return {
     preset: THEMES[key] ? key : 'classic', style: th.style,
     bg: th.bg, tile: th.tile, points: th.points, text: th.text, accent: th.accent,
-    font: keep.font || 'modern', iconPack: keep.iconPack || 'shapes',
+    font: keep.font || 'broadcast', iconPack: keep.iconPack || 'shapes',
   };
 }
 
@@ -142,7 +146,7 @@ export function normalizeGame(input) {
     preset,
     bg: color(t.bg, tb.bg), tile: color(t.tile, tb.tile), points: color(t.points, tb.points),
     text: color(t.text, tb.text), accent: color(t.accent, tb.accent),
-    font: FONTS[t.font] ? t.font : 'modern',
+    font: FONTS[t.font] ? t.font : 'broadcast',
     style: BOARD_STYLES[t.style] ? t.style : (THEMES[t.preset] ? THEMES[t.preset].style : 'classic'),
     iconPack: ICON_PACKS[t.iconPack] ? t.iconPack : 'shapes',
   };

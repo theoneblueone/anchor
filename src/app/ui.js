@@ -1,5 +1,6 @@
 import { h, clear } from '../player/dom.js';
-export { h, clear };
+import { icon } from '../shared/icons.js';
+export { h, clear, icon };
 
 let toastTimer;
 export function toast(msg, ms = 2600) {
@@ -27,7 +28,7 @@ export function modal(title, { onClose, wide } = {}) {
   const body = h('div', { class: 'db' });
   const foot = h('div', { class: 'df' });
   const dlg = h('dialog', { 'aria-label': title, style: wide ? { width: 'min(900px, calc(100vw - 32px))' } : null },
-    h('div', { class: 'dh' }, h('h2', null, title), h('button', { class: 'btn ghost icon', 'aria-label': 'Close', onclick: () => dlg.close() }, '✕')),
+    h('div', { class: 'dh' }, h('h2', null, title), h('button', { class: 'btn ghost icon', 'aria-label': 'Close', onclick: () => dlg.close() }, icon('x', { size: 20 }))),
     body, foot);
   dlg.addEventListener('close', () => { dlg.remove(); if (onClose) onClose(); });
   document.body.append(dlg);
@@ -35,18 +36,19 @@ export function modal(title, { onClose, wide } = {}) {
   return { el: dlg, body, foot, close: () => dlg.close() };
 }
 
-/** Dropdown menu button. items: [{label, hint, onClick}] */
-export function menuButton(label, items, cls = 'btn') {
+/** Dropdown menu button. items: [{label, hint, icon, onClick}] */
+export function menuButton(label, items, cls = 'btn', ariaLabel) {
   const panel = h('div', { role: 'menu' });
   const wrap = h('div', { class: 'menu' });
-  const btn = h('button', { class: cls, 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: (e) => { e.stopPropagation(); toggle(); } }, label);
+  const btn = h('button', { class: cls, 'aria-haspopup': 'true', 'aria-expanded': 'false', 'aria-label': ariaLabel, title: ariaLabel, onclick: (e) => { e.stopPropagation(); toggle(); } }, label);
   const toggle = (force) => {
     const open = force ?? !wrap.classList.contains('open');
     wrap.classList.toggle('open', open);
     btn.setAttribute('aria-expanded', String(open));
     if (open) setTimeout(() => document.addEventListener('click', () => toggle(false), { once: true }));
   };
-  for (const it of items) panel.append(h('button', { role: 'menuitem', onclick: () => { toggle(false); it.onClick(); } }, it.label, it.hint ? h('small', null, it.hint) : null));
+  for (const it of items) panel.append(h('button', { role: 'menuitem', class: it.danger ? 'danger' : '', onclick: () => { toggle(false); it.onClick(); } },
+    it.icon ? icon(it.icon, { size: 18 }) : h('span'), h('span', null, it.label, it.hint ? h('small', null, it.hint) : null)));
   wrap.append(btn, panel);
   return wrap;
 }

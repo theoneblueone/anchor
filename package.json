@@ -15,5 +15,10 @@
   "devDependencies": {
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@fontsource/bebas-neue": "^5.3.0",
+    "lucide": "^0.577.0"
   }
 }

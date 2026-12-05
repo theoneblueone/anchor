@@ -170,7 +170,7 @@ describe('Anchor Plus licences', () => {
     const g = newGame('Icons');
     g.theme.iconPack = 'animals'; g.theme.style = 'neon';
     const st = initialState(g, 3);
-    expect(resolveIcon(st.teams[0].icon).ch).toBe('🦊');
+    expect(resolveIcon(st.teams[0].icon)).toMatchObject({ id: 'cat', kind: 'glyph' });
     expect(plusItemsUsed(g).map((x) => x.type)).toEqual(['style', 'icons']);
     const n = normalizeGame({ ...g, theme: { ...g.theme, iconPack: 'nope', style: 'nope' } });
     expect(n.theme.iconPack).toBe('shapes');

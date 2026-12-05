@@ -14,7 +14,8 @@ export const BOARD_STYLES = {
 };
 
 const shape = (id, color, d) => ({ id, kind: 'svg', color, d });
-const emoji = (id, ch) => ({ id, kind: 'emoji', ch });
+/** A Lucide line icon drawn white on a coloured badge (name must exist in shared/icons.js). */
+const glyph = (id, color) => ({ id, kind: 'glyph', color });
 
 /** Team icon packs. A game picks one pack; each team picks an icon from it. */
 export const ICON_PACKS = {
@@ -33,15 +34,15 @@ export const ICON_PACKS = {
   },
   animals: {
     name: 'Animals', tier: 'plus',
-    icons: [['fox', '🦊'], ['panda', '🐼'], ['frog', '🐸'], ['lion', '🦁'], ['octopus', '🐙'], ['penguin', '🐧'], ['owl', '🦉'], ['bee', '🐝'], ['turtle', '🐢'], ['unicorn', '🦄']].map(([i, c]) => emoji(i, c)),
+    icons: [['cat', '#f97316'], ['dog', '#a16207'], ['bird', '#0ea5e9'], ['fish', '#06b6d4'], ['rabbit', '#ec4899'], ['squirrel', '#b45309'], ['turtle', '#16a34a'], ['bug', '#dc2626'], ['snail', '#a855f7'], ['panda', '#334155']].map(([i, c]) => glyph(i, c)),
   },
   space: {
     name: 'Space', tier: 'plus',
-    icons: [['rocket', '🚀'], ['planet', '🪐'], ['moon', '🌙'], ['star', '⭐'], ['comet', '☄️'], ['alien', '👽'], ['ufo', '🛸'], ['earth', '🌍'], ['satellite', '🛰️'], ['sun', '🌞']].map(([i, c]) => emoji(i, c)),
+    icons: [['rocket', '#ef4444'], ['orbit', '#8b5cf6'], ['moon', '#6366f1'], ['sun', '#f59e0b'], ['star', '#eab308'], ['satellite', '#0ea5e9'], ['telescope', '#14b8a6'], ['globe', '#22c55e'], ['sparkle', '#ec4899'], ['atom', '#3b82f6']].map(([i, c]) => glyph(i, c)),
   },
   snacks: {
     name: 'Snacks', tier: 'plus',
-    icons: [['pizza', '🍕'], ['taco', '🌮'], ['donut', '🍩'], ['burger', '🍔'], ['icecream', '🍦'], ['pretzel', '🥨'], ['cookie', '🍪'], ['cupcake', '🧁'], ['melon', '🍉'], ['popcorn', '🍿']].map(([i, c]) => emoji(i, c)),
+    icons: [['pizza', '#ea580c'], ['sandwich', '#ca8a04'], ['cookie', '#a16207'], ['icecream', '#ec4899'], ['croissant', '#d97706'], ['donut', '#db2777'], ['popcorn', '#dc2626'], ['cake', '#c026d3'], ['cherry', '#e11d48'], ['grape', '#7c3aed']].map(([i, c]) => glyph(i, c)),
   },
 };
 

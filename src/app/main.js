@@ -1,3 +1,5 @@
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@fontsource/bebas-neue/400.css';
 import './app.css';
 import { clear } from './ui.js';
 import { renderLibrary } from './library.js';

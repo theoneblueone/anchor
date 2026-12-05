@@ -9,6 +9,9 @@ import { createAudio } from './audio.js';
 import { iconEl } from './icons.js';
 import { packIcons, defaultIcon } from '../shared/cosmetics.js';
 import { createLocalTransport } from './transport.js';
+import { icon } from '../shared/icons.js';
+import bebas from '@fontsource/bebas-neue/files/bebas-neue-latin-400-normal.woff2?inline';
+import jakarta from '@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?inline';
 
 /**
  * Mount a playable game.
@@ -33,6 +36,8 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
   let showControlsOnMain = false; // with a presenter connected, keep the projector clean by default
   let lastExpired = null;
   let lastHello = 0;
+  let lastSync = '';
+  let lastOverlay = '';
 
   const audio = isPresenter ? null : createAudio({ tracks: game.audio.tracks, volume: game.audio.volume, media });
   try { if (!isPresenter && localStorage.getItem('anchor:muted') === '1') audio.setMuted(true); } catch (e) { /* ignore */ }
@@ -41,7 +46,12 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     role, gameId: game.id,
     onMessage(msg) {
       if (isPresenter) {
-        if (msg.kind === 'state') { state = msg.state; showControlsOnMain = msg.controls; render(); }
+        if (msg.kind === 'state') {
+          // The main screen re-sends state on every heartbeat; only redraw when something changed.
+          const key = JSON.stringify([msg.state, msg.controls]);
+          if (key === lastSync) return;
+          lastSync = key; state = msg.state; showControlsOnMain = msg.controls; render();
+        }
         return;
       }
       if (msg.kind === 'hello') {
@@ -135,12 +145,15 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     clear(header); clear(footer); clear(layer);
     clear(main).append(h('div', { class: 'ap-empty' },
       h('h2', null, 'Presenter view'),
-      h('p', null, window.opener ? 'Connecting to the main screen…' : 'Open the presenter view from the main game screen (the "Presenter view" button).')));
+      h('p', null, window.opener ? 'Connecting to the main screen…' : 'Open the presenter view from the main game screen (the "Presenter" button).')));
   }
 
   function renderHeader() {
     clear(header);
-    const btn = (label, onclick, opts = {}) => h('button', { class: 'ap-btn' + (opts.primary ? ' primary' : ''), onclick, title: opts.title, 'aria-label': opts.aria }, label);
+    const btn = (label, onclick, opts = {}) => h('button', {
+      class: 'ap-btn' + (opts.primary ? ' primary' : '') + (opts.iconOnly ? ' icon-only' : '') + (opts.on ? ' on' : ''),
+      onclick, title: opts.title, 'aria-label': opts.aria,
+    }, opts.icon ? icon(opts.icon, { size: 18 }) : null, opts.iconOnly ? null : h('span', null, label));
     const actions = h('div', { class: 'ap-actions' });
     if (isPresenter) {
       actions.append(
@@ -150,26 +163,26 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
       );
     } else {
       actions.append(
-        btn(audio.muted ? '🔇' : '🔊', () => {
+        btn('', () => {
           audio.setMuted(!audio.muted);
           try { localStorage.setItem('anchor:muted', audio.muted ? '1' : '0'); } catch (e) { /* ignore */ }
           renderHeader();
-        }, { aria: audio.muted ? 'Unmute' : 'Mute', title: audio.muted ? 'Unmute' : 'Mute' }),
-        btn(presenterLive ? 'Presenter ✓' : 'Presenter view', () => {
+        }, { icon: audio.muted ? 'mute' : 'volume', iconOnly: true, aria: audio.muted ? 'Unmute' : 'Mute', title: audio.muted ? 'Unmute' : 'Mute' }),
+        btn(presenterLive ? 'Presenter on' : 'Presenter', () => {
           if (!transport.openPresenter()) alert('Your browser blocked the presenter window. Allow pop-ups for this page and try again.');
-        }, { title: 'Open a private host window with the answers' }),
-        btn('Teams & settings', () => openSetup()),
+        }, { icon: 'presenter', on: presenterLive, title: 'Open a private host window with the answers' }),
+        btn('Teams', () => openSetup(), { icon: 'users', title: 'Teams & settings' }),
       );
       if (game.final.enabled && state.final.phase === 'off')
         actions.append(btn('Final round', () => {
           if (allPlayed(game, state) || confirm('Some questions have not been played yet. Go to the final round now?')) dispatch({ type: 'FINAL_START' });
-        }));
+        }, { icon: 'flag' }));
       actions.append(
-        btn('New game', () => { if (confirm('Start over? Scores and played questions will be cleared. Teams are kept.')) dispatch({ type: 'NEW_GAME' }); }),
-        btn('⛶', toggleFullscreen, { aria: 'Full screen', title: 'Full screen' }),
+        btn('New game', () => { if (confirm('Start over? Scores and played questions will be cleared. Teams are kept.')) dispatch({ type: 'NEW_GAME' }); }, { icon: 'reset', iconOnly: true, aria: 'New game', title: 'New game' }),
+        btn('', toggleFullscreen, { icon: document.fullscreenElement ? 'exitFullscreen' : 'fullscreen', iconOnly: true, aria: 'Full screen', title: 'Full screen' }),
       );
     }
-    header.append(h('h1', null, isPresenter ? 'Presenter · ' : '', game.title), actions);
+    header.append(h('div', { class: 'ap-title' }, isPresenter ? h('span', { class: 'ap-chip' }, icon('presenter', { size: 14 }), 'Presenter') : null, h('h1', null, game.title)), actions);
   }
 
   function renderBoard(el, mini) {
@@ -182,11 +195,11 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
       board.append(h('button', {
         class: 'ap-tile' + (used ? ' used' : '') + (cur ? ' current' : ''),
         style: { gridColumn: ci + 1, gridRow: qi + 2 },
-        'aria-label': `${c.title} for ${q.points}${used ? ', played' : ''}${mini && q.dailyDouble ? ', Daily Double' : ''}`,
+        'aria-label': `${c.title} for ${q.points}${used ? ', played' : ''}${mini && q.dailyDouble ? ', Double Down' : ''}`,
         onclick: () => dispatch({ type: 'OPEN', qid: q.id }),
-      }, String(q.points), mini && q.dailyDouble ? h('span', { class: 'ap-dd-dot', title: 'Daily Double' }, 'DD') : null));
+      }, h('span', { class: 'ap-tile-num' }, String(q.points)), mini && q.dailyDouble ? h('span', { class: 'ap-dd-dot', title: 'Double Down' }, icon('zap', { size: 11, stroke: 2.5 }), 'DD') : null));
     }));
-    board.style.gridTemplateRows = `auto repeat(${rows}, minmax(${mini ? 34 : 52}px, 1fr))`;
+    board.style.gridTemplateRows = `auto repeat(${rows}, minmax(${mini ? 36 : 52}px, 1fr))`;
     clear(el).append(board);
   }
 
@@ -195,11 +208,13 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     for (const t of state.teams) {
       const s = teamScore(state, t.id);
       footer.append(h('div', { class: 'ap-team' },
-        h('button', { class: 'ap-team-name', title: 'Rename', onclick: () => { const v = prompt('Team name', t.name); if (v) dispatch({ type: 'RENAME', teamId: t.id, name: v }); } }, teamIcon(t, 22), t.name),
-        h('div', { class: 'ap-team-score' + (s < 0 ? ' neg' : '') }, fmt(s)),
+        h('div', { class: 'ap-team-icon' }, teamIcon(t, 34)),
+        h('div', { class: 'ap-team-info' },
+          h('button', { class: 'ap-team-name', title: 'Rename team', onclick: () => { const v = prompt('Team name', t.name); if (v) dispatch({ type: 'RENAME', teamId: t.id, name: v }); } }, t.name),
+          h('div', { class: 'ap-team-score' + (s < 0 ? ' neg' : '') }, fmt(s))),
         h('div', { class: 'ap-adj' },
-          h('button', { 'aria-label': `Subtract 100 from ${t.name}`, onclick: () => dispatch({ type: 'ADJUST', teamId: t.id, delta: -100 }) }, '−'),
-          h('button', { 'aria-label': `Add 100 to ${t.name}`, onclick: () => dispatch({ type: 'ADJUST', teamId: t.id, delta: 100 }) }, '+'))));
+          h('button', { 'aria-label': `Add 100 to ${t.name}`, title: '+100', onclick: () => dispatch({ type: 'ADJUST', teamId: t.id, delta: 100 }) }, icon('plus', { size: 14, stroke: 2.5 })),
+          h('button', { 'aria-label': `Subtract 100 from ${t.name}`, title: '−100', onclick: () => dispatch({ type: 'ADJUST', teamId: t.id, delta: -100 }) }, icon('minus', { size: 14, stroke: 2.5 })))));
     }
   }
 
@@ -215,8 +230,12 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     else if (state.results) card = resultsCard();
     else if (state.final.phase !== 'off' && state.final.phase !== 'done') card = finalCard(false);
     else if (state.current) card = questionCard(false);
+    // Animate a card only when it first appears (or changes phase), not on every score click.
+    const key = card ? [card.className, state.current && state.current.qid, state.current && state.current.phase, state.final.phase].join('|') : '';
+    const still = key && key === lastOverlay;
+    lastOverlay = key;
     if (card) {
-      layer.append(h('div', { class: 'ap-overlay', role: 'dialog', 'aria-modal': 'true' }, card));
+      layer.append(h('div', { class: 'ap-overlay' + (still ? ' still' : ''), role: 'dialog', 'aria-modal': 'true' }, card));
       const f = card.querySelector('[data-autofocus]'); if (f) f.focus();
     }
   }
@@ -242,44 +261,46 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
           },
         }, iconEl(t.icon || defaultIcon(game.theme.iconPack, i), 26)),
         h('input', { type: 'text', value: t.name, maxlength: 30, 'aria-label': `Team ${i + 1} name`, oninput: (e) => { t.name = e.target.value; } }),
-        h('button', { class: 'ap-x', 'aria-label': `Remove ${t.name}`, disabled: draft.length <= 1, onclick: () => { draft.splice(i, 1); drawTeams(); } }, '✕'))));
+        h('button', { class: 'ap-x', 'aria-label': `Remove ${t.name}`, disabled: draft.length <= 1, onclick: () => { draft.splice(i, 1); drawTeams(); } }, icon('x', { size: 18 })))));
     };
     drawTeams();
     const num = (label, key, max = 600) => h('label', { class: 'ap-opt' },
       h('input', { type: 'number', min: 0, max, value: opts[key], oninput: (e) => { opts[key] = +e.target.value; } }), label);
-    const fractions = [[0.5, 'half'], [0.25, 'a quarter'], [1 / 3, 'a third'], [0.75, 'three quarters'], [1, 'full']];
+    const fractions = [[0.5, 'half'], [0.25, 'a quarter of'], [1 / 3, 'a third of'], [0.75, 'three quarters of'], [1, 'all']];
     return h('div', { class: 'ap-card ap-setup' },
+      h('div', { class: 'ap-eyebrow' }, state.started ? 'Teams & rules' : 'Get ready'),
       h('h2', null, game.title),
       h('p', { class: 'ap-sub' }, state.started ? 'Change teams or rules. Scores are kept.' : 'Set up your teams, then start the game.'),
       h('div', { class: 'ap-label' }, 'Teams'), list,
-      h('button', { class: 'ap-btn', onclick: () => { if (draft.length < 10) { draft.push({ name: `Team ${draft.length + 1}`, adj: 0, icon: defaultIcon(game.theme.iconPack, draft.length) }); drawTeams(); list.lastChild.querySelector('input').select(); } } }, '+ Add team'),
+      h('button', { class: 'ap-btn', onclick: () => { if (draft.length < 10) { draft.push({ name: `Team ${draft.length + 1}`, adj: 0, icon: defaultIcon(game.theme.iconPack, draft.length) }); drawTeams(); list.lastChild.querySelector('input').select(); } } }, icon('plus', { size: 16 }), 'Add team'),
       h('div', { class: 'ap-label' }, 'Rules'),
       num('second timer per question (0 = no timer)', 'timer'),
       game.final.enabled ? num('second timer for the final question', 'finalTimer') : null,
       h('label', { class: 'ap-opt' }, h('input', { type: 'checkbox', checked: opts.deductWrong, onchange: (e) => { opts.deductWrong = e.target.checked; } }), 'Take away points for wrong answers'),
       h('label', { class: 'ap-opt' },
         h('input', { type: 'checkbox', checked: opts.secondChance.enabled, onchange: (e) => { opts.secondChance.enabled = e.target.checked; } }),
-        '2nd chance: the next team can answer for ',
+        '2nd chance for the next team, worth ',
         h('select', { onchange: (e) => { opts.secondChance.fraction = +e.target.value; }, 'aria-label': '2nd chance points' },
           fractions.map(([v, l]) => h('option', { value: v, selected: Math.abs(v - opts.secondChance.fraction) < 0.01 }, l))),
-        ' points'),
+        ' the points'),
       h('div', { class: 'ap-card-actions' },
-        state.started ? h('button', { class: 'ap-btn', onclick: () => { setupOpen = false; render(); } }, 'Cancel') : h('span', { class: 'ap-brand' }, 'Made with Anchor'),
+        state.started ? h('button', { class: 'ap-btn', onclick: () => { setupOpen = false; render(); } }, 'Cancel') : h('span', { class: 'ap-brand' }, icon('stage', { size: 14 }), 'Made with Anchor'),
         h('button', {
           class: 'ap-btn primary', 'data-autofocus': true,
           onclick: () => { audio.unlock(); setupOpen = false; dispatch({ type: 'SETUP', teams: draft, opts }); render(); },
-        }, state.started ? 'Save' : 'Start game')));
+        }, state.started ? 'Save' : h('span', null, 'Start game'), state.started ? null : icon('play', { size: 16 }))));
   }
 
   function timerBlock() {
     if (!state.timer) return null;
     const paused = state.timer.startedAt == null;
-    return h('div', { class: 'ap-timer' },
-      h('div', { class: 'ap-timer-row' },
-        controlsVisible() ? h('button', { class: 'ap-btn small', onclick: () => dispatch({ type: 'TIMER', op: paused ? 'resume' : 'pause' }) }, paused ? 'Resume' : 'Pause') : null,
-        controlsVisible() ? h('button', { class: 'ap-btn small', onclick: () => dispatch({ type: 'TIMER', op: 'restart' }) }, 'Restart') : null,
-        h('span', { class: 'ap-timer-num', 'data-timer-num': true })),
-      h('div', { class: 'ap-bar' }, h('i', { 'data-timer-bar': true })));
+    const ctl = controlsVisible();
+    return h('div', { class: 'ap-timer' + (paused ? ' paused' : '') },
+      ctl ? h('button', { class: 'ap-btn icon-only small', 'aria-label': paused ? 'Resume timer' : 'Pause timer', title: paused ? 'Resume (P)' : 'Pause (P)', onclick: () => dispatch({ type: 'TIMER', op: paused ? 'resume' : 'pause' }) }, icon(paused ? 'play' : 'pause', { size: 16 })) : null,
+      ctl ? h('button', { class: 'ap-btn icon-only small', 'aria-label': 'Restart timer', title: 'Restart timer', onclick: () => dispatch({ type: 'TIMER', op: 'restart' }) }, icon('reset', { size: 16 })) : null,
+      h('div', { class: 'ap-ring', role: 'timer', 'aria-label': 'Time left' },
+        svgRing(),
+        h('span', { class: 'ap-timer-num', 'data-timer-num': true })));
   }
 
   function img(id, alt) {
@@ -296,11 +317,14 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     const showAnswer = isPresenter || phase === 'answer';
     const card = h('div', { class: 'ap-card ap-q' + (inline ? ' inline' : '') });
     card.append(h('div', { class: 'ap-q-top' },
-      h('div', { class: 'ap-q-meta' }, c.title, h('b', null, dd ? `Daily Double · ${fmt(dd.wager)}` : fmt(q.points))),
+      h('div', { class: 'ap-q-meta' }, h('span', { class: 'ap-q-cat' }, c.title), h('span', { class: 'ap-q-pts' + (dd ? ' dd' : '') }, dd ? icon('zap', { size: 16, stroke: 2.5 }) : null, dd ? `Double Down · ${fmt(dd.wager)}` : fmt(q.points))),
       phase !== 'dd' ? timerBlock() : null));
 
     if (phase === 'dd') {
-      card.append(h('div', { class: 'ap-dd' }, h('div', { class: 'ap-dd-title' }, 'Daily Double!')));
+      card.append(h('div', { class: 'ap-dd' },
+        h('div', { class: 'ap-dd-burst', 'aria-hidden': 'true' }, icon('zap', { size: 64, stroke: 2 })),
+        h('div', { class: 'ap-dd-title' }, 'Double Down'),
+        h('p', { class: 'ap-sub center' }, 'One team bets on a question they have not seen yet.')));
       if (ctl) card.append(ddWagerForm(q));
       else card.append(h('p', { class: 'ap-sub center' }, 'Waiting for the wager…'));
       return card;
@@ -310,13 +334,13 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
       h('div', { class: 'ap-q-text' }, q.question || '(No question written)'),
       img(q.questionImage, 'Question image'),
       showAnswer ? h('div', { class: 'ap-answer' + (isPresenter && phase !== 'answer' ? ' private' : '') },
-        h('small', null, isPresenter && phase !== 'answer' ? 'Answer (only you can see this)' : 'Answer'),
+        h('small', null, isPresenter && phase !== 'answer' ? [icon('eye', { size: 13 }), 'Answer · only you can see this'] : 'Answer'),
         h('div', null, q.answer || '(No answer written)'), img(q.answerImage, 'Answer image')) : null));
 
     if (ctl) {
       card.append(h('div', { class: 'ap-q-controls' },
-        phase !== 'answer' ? h('button', { class: 'ap-btn primary', 'data-autofocus': true, onclick: () => dispatch({ type: 'REVEAL' }) }, isPresenter ? 'Reveal answer on main screen' : 'Show answer') : null,
-        h('button', { class: 'ap-btn', onclick: () => dispatch({ type: 'CLOSE' }) }, 'Back to board')));
+        phase !== 'answer' ? h('button', { class: 'ap-btn primary', 'data-autofocus': true, onclick: () => dispatch({ type: 'REVEAL' }) }, icon('eye', { size: 18 }), isPresenter ? 'Reveal answer on main screen' : 'Show answer') : null,
+        h('button', { class: 'ap-btn', onclick: () => dispatch({ type: 'CLOSE' }) }, icon('grid', { size: 18 }), 'Back to board')));
       card.append(awardsBlock(q, dd));
       card.append(h('div', { class: 'ap-hint' }, h('kbd', null, 'Space'), ' show answer · ', h('kbd', null, 'P'), ' pause · ', h('kbd', null, 'Esc'), ' back to board'));
     }
@@ -329,9 +353,9 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     const half = secondChancePoints(q.points, o);
     const teams = dd ? state.teams.filter((t) => t.id === dd.teamId) : state.teams;
     const hint = dd
-      ? `${teams[0] ? teams[0].name : 'The team'} wagered ${fmt(dd.wager)}: ✓ wins it, ✗ loses it.`
-      : [`✓ correct = ${fmt(q.points)}`, o.secondChance.enabled ? `2nd chance = ${fmt(half)}` : null,
-        `✗ wrong = ${o.deductWrong ? '−' + fmt(q.points) : 'no points'}`, 'click again to undo'].filter(Boolean).join(' · ');
+      ? `${teams[0] ? teams[0].name : 'The team'} wagered ${fmt(dd.wager)}: right wins it, wrong loses it.`
+      : [`Right = ${fmt(q.points)}`, o.secondChance.enabled ? `2nd chance = ${fmt(half)}` : null,
+        `Wrong = ${o.deductWrong ? '−' + fmt(q.points) : 'no points'}`, 'click again to undo'].filter(Boolean).join(' · ');
     return h('div', { class: 'ap-awards' },
       h('p', null, hint),
       h('div', { class: 'ap-award-row' }, teams.map((t) => {
@@ -340,10 +364,10 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
           class: cls + (k === kind ? ' on' : ''), 'aria-label': `${t.name}: ${aria}`, 'aria-pressed': k === kind ? 'true' : 'false',
           onclick: () => dispatch({ type: 'AWARD', teamId: t.id, kind }),
         }, label);
-        return h('div', { class: 'ap-award' }, h('span', null, teamIcon(t, 18), t.name),
-          b('correct', '✓', 'correct', 'ok'),
+        return h('div', { class: 'ap-award' }, h('span', null, teamIcon(t, 20), t.name),
+          b('correct', icon('check', { size: 18, stroke: 3 }), 'correct', 'ok'),
           !dd && o.secondChance.enabled ? b('second', `2nd +${half}`, `correct on 2nd chance, ${half} points`, 'half') : null,
-          b('wrong', '✗', 'wrong', 'no'));
+          b('wrong', icon('x', { size: 18, stroke: 3 }), 'wrong', 'no'));
       })));
   }
 
@@ -352,28 +376,28 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     const input = h('input', { type: 'number', min: 0, step: 100, value: q.points, 'aria-label': 'Wager' });
     const limit = h('small', null);
     const upd = () => { const max = ddWagerLimit(game, state, teamId); input.max = max; limit.textContent = `Up to ${fmt(max)}`; };
-    const sel = h('select', { 'aria-label': 'Team that found the Daily Double', onchange: (e) => { teamId = e.target.value; upd(); } },
+    const sel = h('select', { 'aria-label': 'Team that found the Double Down', onchange: (e) => { teamId = e.target.value; upd(); } },
       state.teams.map((t) => h('option', { value: t.id }, `${t.name} (${fmt(teamScore(state, t.id))})`)));
     upd();
     return h('form', {
       class: 'ap-dd-form',
       onsubmit: (e) => { e.preventDefault(); dispatch({ type: 'DD_WAGER', teamId, wager: +input.value }); },
     }, h('label', null, 'Which team found it?', sel), h('label', null, 'Their wager', input, limit),
-    h('button', { class: 'ap-btn primary', type: 'submit', 'data-autofocus': true }, 'Show the question'));
+    h('button', { class: 'ap-btn primary', type: 'submit', 'data-autofocus': true }, 'Show the question', icon('right', { size: 18 })));
   }
 
   function finalCard(inline) {
     const f = state.final, ctl = controlsVisible();
     const card = h('div', { class: 'ap-card ap-q ap-final' + (inline ? ' inline' : '') });
     card.append(h('div', { class: 'ap-q-top' },
-      h('div', { class: 'ap-q-meta' }, 'Final round', h('b', null, game.final.category)), f.phase !== 'wagers' ? timerBlock() : null));
+      h('div', { class: 'ap-q-meta' }, h('span', { class: 'ap-q-cat' }, 'Final round'), h('span', { class: 'ap-q-pts' }, icon('flag', { size: 16 }), game.final.category)), f.phase !== 'wagers' ? timerBlock() : null));
     if (f.phase === 'wagers') {
       card.append(h('div', { class: 'ap-q-body' }, h('div', { class: 'ap-dd-title' }, game.final.category || 'Final round'),
         h('p', { class: 'ap-sub center' }, 'Each team writes down a wager, up to their current score.')));
       if (ctl) {
         card.append(h('div', { class: 'ap-final-wagers' }, state.teams.map((t) => {
           const max = finalWagerLimit(state, t.id);
-          return h('label', { class: 'ap-final-wager' }, h('span', null, t.name),
+          return h('label', { class: 'ap-final-wager' }, h('span', null, teamIcon(t, 22), t.name),
             h('input', { type: 'number', min: 0, max, step: 100, value: f.wagers[t.id] ?? '', placeholder: '0', 'aria-label': `${t.name} wager`, onchange: (e) => dispatch({ type: 'FINAL_WAGER', teamId: t.id, wager: +e.target.value }) }),
             h('small', null, `max ${fmt(max)}`));
         })));
@@ -387,18 +411,18 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     card.append(h('div', { class: 'ap-q-body' },
       h('div', { class: 'ap-q-text' }, game.final.question || '(No final question written)'),
       showAnswer ? h('div', { class: 'ap-answer' + (isPresenter && f.phase !== 'answer' ? ' private' : '') },
-        h('small', null, isPresenter && f.phase !== 'answer' ? 'Answer (only you can see this)' : 'Answer'),
+        h('small', null, isPresenter && f.phase !== 'answer' ? [icon('eye', { size: 13 }), 'Answer · only you can see this'] : 'Answer'),
         h('div', null, game.final.answer || '(No answer written)')) : null));
     if (ctl) {
       card.append(h('div', { class: 'ap-q-controls' },
-        f.phase === 'question' ? h('button', { class: 'ap-btn primary', onclick: () => dispatch({ type: 'FINAL_REVEAL' }) }, isPresenter ? 'Reveal answer on main screen' : 'Show answer') : null,
-        h('button', { class: 'ap-btn primary', onclick: () => dispatch({ type: 'FINAL_END' }) }, 'Final scores')));
+        f.phase === 'question' ? h('button', { class: 'ap-btn primary', onclick: () => dispatch({ type: 'FINAL_REVEAL' }) }, icon('eye', { size: 18 }), isPresenter ? 'Reveal answer on main screen' : 'Show answer') : null,
+        h('button', { class: 'ap-btn' + (f.phase === 'answer' ? ' primary' : ''), onclick: () => dispatch({ type: 'FINAL_END' }) }, icon('trophy', { size: 18 }), 'Final scores')));
       card.append(h('div', { class: 'ap-awards' }, h('p', null, 'Mark each team. They win or lose what they wagered.'),
         h('div', { class: 'ap-award-row' }, state.teams.map((t) => {
           const r = f.marks[t.id];
           return h('div', { class: 'ap-award' }, h('span', null, teamIcon(t, 18), `${t.name} · ${fmt(f.wagers[t.id] || 0)}`),
-            h('button', { class: 'ok' + (r === 'correct' ? ' on' : ''), 'aria-label': `${t.name} correct`, onclick: () => dispatch({ type: 'FINAL_MARK', teamId: t.id, result: 'correct' }) }, '✓'),
-            h('button', { class: 'no' + (r === 'wrong' ? ' on' : ''), 'aria-label': `${t.name} wrong`, onclick: () => dispatch({ type: 'FINAL_MARK', teamId: t.id, result: 'wrong' }) }, '✗'));
+            h('button', { class: 'ok' + (r === 'correct' ? ' on' : ''), 'aria-label': `${t.name} correct`, 'aria-pressed': r === 'correct' ? 'true' : 'false', onclick: () => dispatch({ type: 'FINAL_MARK', teamId: t.id, result: 'correct' }) }, icon('check', { size: 18, stroke: 3 })),
+            h('button', { class: 'no' + (r === 'wrong' ? ' on' : ''), 'aria-label': `${t.name} wrong`, 'aria-pressed': r === 'wrong' ? 'true' : 'false', onclick: () => dispatch({ type: 'FINAL_MARK', teamId: t.id, result: 'wrong' }) }, icon('x', { size: 18, stroke: 3 })));
         }))));
     }
     return card;
@@ -409,12 +433,17 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     const top = r.length ? r[0].score : 0;
     const winners = r.filter((t) => t.score === top);
     return h('div', { class: 'ap-card ap-results' + (inline ? ' inline' : '') },
+      h('div', { class: 'ap-trophy', 'aria-hidden': 'true' }, icon('trophy', { size: 44, stroke: 1.75 })),
+      h('div', { class: 'ap-eyebrow center' }, 'Final scores'),
       h('h2', null, winners.length > 1 ? "It's a tie!" : `${winners[0].name} wins!`),
-      h('ol', null, r.map((t) => h('li', null, h('span', null, iconEl(t.icon || defaultIcon(game.theme.iconPack, 0), 24), t.name), h('span', null, fmt(t.score))))),
+      h('ol', null, r.map((t, i) => h('li', { class: t.score === top ? 'win' : '' },
+        h('span', { class: 'ap-rank' }, String(i + 1)),
+        h('span', { class: 'ap-res-name' }, iconEl(t.icon || defaultIcon(game.theme.iconPack, 0), 28), t.name),
+        h('span', { class: 'ap-res-score' }, fmt(t.score))))),
       h('div', { class: 'ap-card-actions' },
-        h('button', { class: 'ap-btn', onclick: () => dispatch({ type: 'RESULTS', show: false }) }, 'Back to board'),
+        h('button', { class: 'ap-btn', onclick: () => dispatch({ type: 'RESULTS', show: false }) }, icon('grid', { size: 18 }), 'Back to board'),
         game.final.enabled && state.final.phase === 'off' ? h('button', { class: 'ap-btn', onclick: () => dispatch({ type: 'FINAL_START' }) }, 'Play final round') : null,
-        h('button', { class: 'ap-btn primary', onclick: () => { if (confirm('Play again? Scores will be cleared. Teams are kept.')) dispatch({ type: 'NEW_GAME' }); } }, 'Play again')));
+        h('button', { class: 'ap-btn primary', onclick: () => { if (confirm('Play again? Scores will be cleared. Teams are kept.')) dispatch({ type: 'NEW_GAME' }); } }, icon('reset', { size: 18 }), 'Play again')));
   }
 
   function renderPresenterMain() {
@@ -425,7 +454,7 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     else if (state.final.phase !== 'off' && state.final.phase !== 'done') focus = finalCard(true);
     else if (state.current) focus = questionCard(true);
     else focus = h('div', { class: 'ap-card inline ap-idle' }, h('h2', null, 'Pick a question'),
-      h('p', { class: 'ap-sub' }, 'Choose a tile on the board below. Its answer will appear here, and only here. Tiles marked DD are Daily Doubles.'));
+      h('p', { class: 'ap-sub' }, 'Choose a tile on the board below. Its answer will appear here, and only here. Tiles marked DD are Double Down tiles.'));
     const boardEl = h('div', { class: 'ap-presenter-board' });
     renderBoard(boardEl, true);
     wrap.append(focus, boardEl);
@@ -436,8 +465,10 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
   function tick() {
     if (state && state.timer) {
       const rem = timerRemaining(state.timer, Date.now());
-      for (const n of root.querySelectorAll('[data-timer-num]')) { n.textContent = rem > 0 ? Math.ceil(rem) : "Time's up!"; n.classList.toggle('low', rem <= 5); }
-      for (const b of root.querySelectorAll('[data-timer-bar]')) b.style.width = (state.timer.total ? (rem / state.timer.total) * 100 : 0) + '%';
+      const frac = state.timer.total ? rem / state.timer.total : 0;
+      for (const n of root.querySelectorAll('[data-timer-num]')) { n.textContent = rem > 0 ? Math.ceil(rem) : '0'; }
+      for (const t of root.querySelectorAll('.ap-timer')) { t.classList.toggle('low', rem <= 5); t.classList.toggle('done', rem <= 0); }
+      for (const c of root.querySelectorAll('[data-timer-arc]')) c.style.strokeDashoffset = String(RING * (1 - frac));
       const key = state.timer.total + ':' + state.timer.startedAt + ':' + state.timer.elapsed;
       if (!isPresenter && rem <= 0 && state.timer.startedAt != null && lastExpired !== key) {
         lastExpired = key; audio.stopMusic(); audio.play('timeUp');
@@ -451,6 +482,7 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
   }
 
+  if (!isPresenter) document.addEventListener('fullscreenchange', () => { if (state) renderHeader(); });
   document.addEventListener('keydown', (e) => {
     if (!state || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const inQ = state.current && state.current.phase !== 'dd';
@@ -476,9 +508,27 @@ export function mount(root, rawGame, { role = location.hash === '#presenter' ? '
   return { get state() { return state; }, dispatch };
 }
 
+const RING = 2 * Math.PI * 26;
+function svgRing() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 60 60'); svg.setAttribute('aria-hidden', 'true');
+  for (const [cls, extra] of [['track', {}], ['arc', { 'data-timer-arc': '', 'stroke-dasharray': RING, 'stroke-dashoffset': 0 }]]) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', 30); c.setAttribute('cy', 30); c.setAttribute('r', 26); c.setAttribute('class', cls);
+    for (const [k, v] of Object.entries(extra)) c.setAttribute(k, v);
+    svg.append(c);
+  }
+  return svg;
+}
+
+// The broadcast fonts travel inside the player, so offline game files look the same with no internet.
+const FONT_CSS = `@font-face{font-family:"Bebas Neue";font-style:normal;font-weight:400;font-display:swap;src:url(${bebas}) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans Variable";font-style:normal;font-weight:200 800;font-display:swap;src:url(${jakarta}) format("woff2-variations")}`;
+
 function injectStyles() {
   if (document.getElementById('anchor-player-css')) return;
-  document.head.append(h('style', { id: 'anchor-player-css' }, css));
+  document.head.append(h('style', { id: 'anchor-player-css' }, FONT_CSS + '\n' + css));
 }
 
 export function applyTheme(el, t) {
@@ -487,7 +537,9 @@ export function applyTheme(el, t) {
   el.style.setProperty('--ap-points', t.points);
   el.style.setProperty('--ap-text', t.text);
   el.style.setProperty('--ap-accent', t.accent);
-  el.style.setProperty('--ap-font', (FONTS[t.font] || FONTS.modern).stack);
+  const f = FONTS[t.font] || FONTS.broadcast;
+  el.style.setProperty('--ap-font', f.stack);
+  el.style.setProperty('--ap-display', f.display);
   el.dataset.apStyle = t.style || 'classic';
 }
 

@@ -75,7 +75,7 @@ export function printAnswerKey(game) {
   const sections = game.categories.map((c) => `
     <section><h2>${escHtml(c.title || 'Untitled category')}</h2>
     <table><thead><tr><th>Points</th>${s.secondChance.enabled ? '<th>2nd chance</th>' : ''}<th>Question</th><th>Answer</th></tr></thead><tbody>
-    ${c.questions.map((q) => `<tr><td class="p">${fmt(q.points)}${q.dailyDouble ? '<span class="dd">Daily Double</span>' : ''}</td>
+    ${c.questions.map((q) => `<tr><td class="p">${fmt(q.points)}${q.dailyDouble ? '<span class="dd">Double Down</span>' : ''}</td>
       ${s.secondChance.enabled ? `<td class="h">${fmt(secondChancePoints(q.points, s))}</td>` : ''}
       <td>${escHtml(q.question)}</td><td class="a">${escHtml(q.answer)}</td></tr>`).join('')}
     </tbody></table></section>`).join('');

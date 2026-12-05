@@ -9,9 +9,9 @@ export function renderAbout(app) {
 
     ...sec('How it works',
       h('ol', null,
-        h('li', null, 'Build a game: categories, questions, answers, points, Daily Doubles and an optional final round. Or import a spreadsheet.'),
+        h('li', null, 'Build a game: categories, questions, answers, points, Double Down tiles and an optional final round. Or import a spreadsheet.'),
         h('li', null, 'Press Play. The board opens in a new tab. Put that tab on your TV or projector.'),
-        h('li', null, 'Press "Presenter view" on the board to open a private window for you, the host. It shows every answer and where the Daily Doubles are, and its buttons control the big screen.'),
+        h('li', null, 'Press "Presenter" on the board to open a private window for you, the host. It shows every answer and where the Double Down tiles are, and its buttons control the big screen.'),
         h('li', null, 'Want to play without internet? Use "Download offline game" for a single file that plays in any browser.'))),
 
     ...sec('Your games stay on your device',
@@ -35,13 +35,13 @@ export function renderAbout(app) {
       h('p', null, 'Every game feature in Anchor is free, and will stay free. Anchor Plus will be an optional paid extra that only unlocks cosmetics, such as premium board styles and team icon packs. Games made with Plus cosmetics keep their look for everyone who plays them, Plus or not.')),
 
     ...sec('Trademarks',
-      h('p', null, 'Anchor is an independent, free project. It is not affiliated with, sponsored by or endorsed by Jeopardy!, Jeopardy Productions or Sony Pictures Television. "Daily Double" and "final round" are used here only as common descriptions of game mechanics.')),
+      h('p', null, 'Anchor is an independent, free project. It is not affiliated with, sponsored by or endorsed by Jeopardy!, Jeopardy Productions or Sony Pictures Television. Anchor uses its own names for its game mechanics, such as Double Down and the final round.')),
 
     ...sec('Tips for hosting',
       h('ul', null,
         h('li', null, 'Keyboard: Space shows the answer, P pauses the timer, Esc goes back to the board.'),
-        h('li', null, 'A team gets it wrong? Mark them ✗ (the answer stays hidden), let the next team try, and mark them "2nd" if they get it.'),
-        h('li', null, 'Click a team name on the scoreboard to rename it; use − and + to fix a score.'),
+        h('li', null, 'A team gets it wrong? Mark them wrong (the answer stays hidden), let the next team try, and mark them "2nd" if they get it.'),
+        h('li', null, 'Click a team name on the scoreboard to rename it; use the − and + buttons to fix a score.'),
         h('li', null, 'Use "Print answer key" for a paper copy of every answer.'))),
     h('p', { class: 'site-foot' }, '© 2026 Anchor. All rights reserved.'))));
 }
